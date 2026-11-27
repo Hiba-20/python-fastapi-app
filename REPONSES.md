@@ -83,6 +83,21 @@ Avec `max-parallel: 2`, seuls 2 jobs de la matrice tournent en même temps. Les 
 restent en attente (*Queued*) et démarrent au fur et à mesure que les précédents se
 terminent : le workflow dure plus longtemps mais consomme au plus 2 runners à la fois.
 
+Observé dans l'[exécution n°6](https://github.com/Hiba-20/python-fastapi-app/actions/runs/46077843343)
+(6 jobs réussis, horaires UTC) :
+
+| Job | Début | Fin |
+|-----|-------|-----|
+| ubuntu / 3.12 | 22:38:16 | 22:38:32 |
+| ubuntu / 3.11 | 22:38:16 | 22:38:38 |
+| ubuntu / 3.13 | 22:38:34 | 22:38:54 |
+| windows / 3.12 | 22:38:39 | 22:39:17 |
+| windows / 3.13 | 22:38:55 | 22:39:34 |
+| ubuntu / 3.14 | 22:39:18 | 22:39:34 |
+
+Chaque nouveau job démarre juste après la fin d'un autre : il n'y a jamais plus de 2 jobs
+en cours. Sans `max-parallel`, les 6 jobs démarraient à la même seconde (exécutions n°1 à 5).
+
 **Q5. Donnez deux raisons d'utiliser `max-parallel` en entreprise.**
 
 1. **Maîtriser les ressources et les coûts** : le nombre de runners (surtout auto-hébergés)
