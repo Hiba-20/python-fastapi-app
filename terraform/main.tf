@@ -35,7 +35,7 @@ resource "kubernetes_config_map" "app_config" {
   }
 
   data = {
-    APP_NAME    = "fastapi-starter"
+    APP_NAME    = "api-hiba"
     ENVIRONMENT = "production"
   }
 }
