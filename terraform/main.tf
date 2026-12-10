@@ -1,6 +1,13 @@
 terraform {
   required_version = ">= 1.9.0"
 
+  # State persistant : stocké dans un Secret du projet (tfstate-default-fastapi-state).
+  # Le namespace est fourni par la variable d'environnement KUBE_NAMESPACE.
+  backend "kubernetes" {
+    secret_suffix = "fastapi-state"
+    config_path   = "~/.kube/config"
+  }
+
   required_providers {
     kubernetes = {
       source  = "hashicorp/kubernetes"
