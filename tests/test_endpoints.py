@@ -15,3 +15,12 @@ def test_health_ok():
     res = client.get("/health")
     assert res.status_code == 200
     assert res.json() == {"ok": True}
+
+
+def test_medicine_list():
+    client = TestClient(app)
+    res = client.get("/medicine")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["count"] == len(body["medicines"]) == 3
+    assert {"id", "name", "dosage"} <= set(body["medicines"][0])
