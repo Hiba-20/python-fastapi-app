@@ -146,3 +146,10 @@ jobs:
           URL="https://$(kubectl get route fastapi-route -n "$NAMESPACE" -o jsonpath='{.spec.host}')"
           echo "Application : $URL"
           echo "::notice title=URL publique::$URL"
+
+      # S'exécute uniquement si une étape précédente du job a échoué
+      - name: Retour arrière automatique en cas d'échec
+        if: failure()
+        run: |
+          kubectl rollout undo deployment/fastapi-deployment -n "$NAMESPACE"
+          kubectl rollout status deployment/fastapi-deployment -n "$NAMESPACE" --timeout=120s
