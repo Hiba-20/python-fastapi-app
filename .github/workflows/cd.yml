@@ -140,3 +140,9 @@ jobs:
           sleep 3
           curl -fsS http://localhost:8080/health
           curl -fsS -o /dev/null http://localhost:8080/docs || (cat /tmp/port-forward.log && echo "Échec du Smoke Test" && exit 1)
+
+      - name: Afficher l'URL publique
+        run: |
+          URL="https://$(kubectl get route fastapi-route -n "$NAMESPACE" -o jsonpath='{.spec.host}')"
+          echo "Application : $URL"
+          echo "::notice title=URL publique::$URL"
