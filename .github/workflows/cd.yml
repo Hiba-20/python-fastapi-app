@@ -89,3 +89,54 @@ jobs:
 
       - name: Appliquer l'infrastructure (Apply)
         run: terraform apply -auto-approve tfplan
+
+  k8s-deploy:
+    name: Kubernetes – Déploiement & Suivi
+    # docker-build-push est cité pour pouvoir lire needs.docker-build-push.outputs.image_tag
+    needs: [terraform-infra, docker-build-push]
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      NAMESPACE: ${{ vars.OPENSHIFT_NAMESPACE }}
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/fastapi-app:${{ needs.docker-build-push.outputs.image_tag }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Configurer l'accès au cluster (kubectl)
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG_CONTENT }}
+        run: |
+          mkdir -p ~/.kube
+          printf '%s\n' "$KUBECONFIG_CONTENT" > ~/.kube/config
+          chmod 600 ~/.kube/config
+          test -s ~/.kube/config || (echo "KUBECONFIG_CONTENT est vide" && exit 1)
+          kubectl config current-context
+
+      # sed modifie le manifeste sur le robot uniquement : le dépôt garde l'image provisoire
+      - name: Injecter l'image taguée par le SHA dans le manifeste
+        run: |
+          sed -i "s|image: .*/fastapi-app:.*|image: ${IMAGE}|" k8s/deployment.yml
+          grep -n "image:" k8s/deployment.yml
+
+      - name: Appliquer les manifestes Kubernetes
+        run: kubectl apply -f k8s/ -n "$NAMESPACE"
+
+      - name: Mettre à jour l'image du conteneur
+        run: kubectl set image deployment/fastapi-deployment fastapi="$IMAGE" -n "$NAMESPACE"
+
+      - name: Suivre l'état du déploiement (Rollout Status)
+        run: kubectl rollout status deployment/fastapi-deployment -n "$NAMESPACE" --timeout=120s
+
+      - name: Vérifier l'état des ressources et test de santé (Smoke Test)
+        run: |
+          kubectl get pods,svc -n "$NAMESPACE"
+          kubectl port-forward svc/fastapi-service 8080:80 -n "$NAMESPACE" >/tmp/port-forward.log 2>&1 &
+          PF_PID=$!
+          trap 'kill $PF_PID 2>/dev/null || true' EXIT
+          sleep 3
+          curl -fsS http://localhost:8080/health
+          curl -fsS -o /dev/null http://localhost:8080/docs || (cat /tmp/port-forward.log && echo "Échec du Smoke Test" && exit 1)
