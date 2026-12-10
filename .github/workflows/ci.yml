@@ -24,7 +24,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install flake8 pytest httpx
+          pip install flake8 pytest pytest-cov httpx
 
       - name: Lint with flake8
         run: |
@@ -33,7 +33,9 @@ jobs:
 
       - name: Run tests
         run: |
-          if ls tests test_*.py *_test.py >/dev/null 2>&1; then
+          # "ls tests test_*.py *_test.py" échouait dès qu'un motif ne trouvait rien :
+          # les tests étaient alors sautés en silence et la CI restait verte.
+          if [ -d tests ] || compgen -G "test_*.py" >/dev/null || compgen -G "*_test.py" >/dev/null; then
             pytest -v
           else
             echo "No tests found, skipping"
